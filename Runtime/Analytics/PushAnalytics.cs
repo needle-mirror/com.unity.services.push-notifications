@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Reflection;
 using Unity.Services.Core.Analytics.Internal;
 using UnityEngine;
 
@@ -7,7 +9,10 @@ namespace Unity.Services.PushNotifications
 {
     interface IPushAnalytics
     {
-        void RecordPushTokenUpdated(string pushToken);
+        bool CanObserveCollectionState { get; }
+        bool IsCollectionActive { get; }
+        bool TryRecordPushTokenUpdated(string pushToken);
+        bool TryRecordPushTokenRemoved();
         void RecordNotificationOpened(Dictionary<string, object> payload, bool didLaunch);
     }
 
@@ -15,16 +20,57 @@ namespace Unity.Services.PushNotifications
     {
         const string k_PackageName = "com.unity.services.push-notifications";
 
+        // The marker the push campaign senders write when APNs or FCM reports a token as dead. Analytics-based
+        // campaigns target the player's last reported token and skip players whose last token is this value.
+        const string k_RemovedTokenMarker = "REMOVED";
+
         readonly IAnalyticsStandardEventComponent m_Analytics;
         readonly ISystemWrapper m_Platform;
+        readonly Func<bool> m_IsCollecting;
+
+        public bool CanObserveCollectionState => m_IsCollecting != null;
+        public bool IsCollectionActive => m_IsCollecting?.Invoke() ?? true;
 
         internal PushAnalytics(IAnalyticsStandardEventComponent analytics, ISystemWrapper platform)
         {
             m_Analytics = analytics;
             m_Platform = platform;
+            m_IsCollecting = GetCollectionStateReader(analytics);
         }
 
-        public void RecordPushTokenUpdated(string pushToken)
+        static Func<bool> GetCollectionStateReader(IAnalyticsStandardEventComponent analytics)
+        {
+            // The optional Analytics component exposes no collection state, so read the fields its own recorder uses.
+            var recorder = GetRecorderField(analytics.GetType())?.GetValue(analytics);
+            var activityField = GetActivityField(recorder?.GetType());
+            return activityField != null ? new Func<bool>(() => (bool)activityField.GetValue(recorder)) : null;
+        }
+
+        internal static FieldInfo GetRecorderField(Type componentType)
+        {
+            return componentType?.GetField("m_AnalyticsService", BindingFlags.Instance | BindingFlags.NonPublic);
+        }
+
+        internal static FieldInfo GetActivityField(Type recorderType)
+        {
+            const BindingFlags instanceFields = BindingFlags.Instance | BindingFlags.NonPublic;
+            var field = recorderType?.GetField("m_IsActive", instanceFields)
+                ?? recorderType?.GetField("<ServiceEnabled>k__BackingField", instanceFields);
+            return field?.FieldType == typeof(bool) ? field : null;
+        }
+
+        public bool TryRecordPushTokenUpdated(string pushToken)
+        {
+            if (!IsCollectionActive)
+            {
+                return false;
+            }
+
+            m_Analytics.Record("notificationServices", GetTokenParameters(pushToken), 1, k_PackageName);
+            return true;
+        }
+
+        Dictionary<string, object> GetTokenParameters(string pushToken)
         {
             var eventParams = new Dictionary<string, object>();
 
@@ -39,7 +85,18 @@ namespace Unity.Services.PushNotifications
                     break;
             }
 
-            m_Analytics.Record("notificationServices", eventParams, 1, k_PackageName);
+            return eventParams;
+        }
+
+        public bool TryRecordPushTokenRemoved()
+        {
+            if (!IsCollectionActive)
+            {
+                return false;
+            }
+
+            m_Analytics.Record("notificationServices", GetTokenParameters(k_RemovedTokenMarker), 1, k_PackageName);
+            return true;
         }
 
         public void RecordNotificationOpened(Dictionary<string, object> payload, bool didLaunch)
@@ -73,7 +130,16 @@ namespace Unity.Services.PushNotifications
 
             if (payload.ContainsKey("_ddId"))
             {
-                eventParams.Add("notificationId", Convert.ToInt64(payload["_ddId"]));
+                // iOS forwards every payload key, so a custom payload may set this to something that isn't a
+                // number. Throwing here would stop the notification reaching OnRemoteNotificationReceived.
+                try
+                {
+                    eventParams.Add("notificationId", Convert.ToInt64(payload["_ddId"], CultureInfo.InvariantCulture));
+                }
+                catch (Exception e) when (e is FormatException || e is InvalidCastException || e is OverflowException)
+                {
+                    Debug.LogWarning($"Push Notifications: ignoring non-numeric _ddId in notification payload: {e.Message}");
+                }
             }
 
             if (payload.ContainsKey("_ddName"))

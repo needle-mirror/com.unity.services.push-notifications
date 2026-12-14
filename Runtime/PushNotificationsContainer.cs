@@ -63,5 +63,16 @@ namespace Unity.Services.PushNotifications
             s_Container = null;
             s_Created = false;
         }
+
+        #if UNITY_EDITOR
+
+        [RuntimeInitializeOnLoadMethod]
+        private static void ResetStaticsOnLoad()
+        {
+            s_Created = false;
+            CreateContainer();
+        }
+
+        #endif
     }
 }

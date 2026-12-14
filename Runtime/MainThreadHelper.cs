@@ -28,5 +28,17 @@ namespace Unity.Services.PushNotifications
         {
             Task.Factory.StartNew(methodToRun, CancellationToken.None, TaskCreationOptions.None, s_TaskScheduler);
         }
+
+        #if UNITY_EDITOR
+
+        [RuntimeInitializeOnLoadMethod]
+        private static void ResetStaticsOnLoad()
+        {
+            s_UnitySynchronizationContext = SynchronizationContext.Current;
+            s_TaskScheduler = TaskScheduler.FromCurrentSynchronizationContext();
+            s_MainThreadId = Thread.CurrentThread.ManagedThreadId;
+        }
+
+        #endif
     }
 }

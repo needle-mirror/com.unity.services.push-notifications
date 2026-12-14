@@ -1,0 +1,33 @@
+{
+    "name": "Unity.Services.PushNotifications.Cli.Tests",
+    "rootNamespace": "Unity.Services.PushNotifications.Cli.Tests",
+    "references": [
+        "Unity.Services.PushNotifications.Cli",
+        "Unity.Services.PushNotifications",
+        "Unity.Pipeline",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS",
+        "UNITY_PIPELINE_AVAILABLE"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.pipeline",
+            "expression": "0.9.0-exp.1",
+            "define": "UNITY_PIPELINE_AVAILABLE"
+        }
+    ],
+    "noEngineReferences": false
+}

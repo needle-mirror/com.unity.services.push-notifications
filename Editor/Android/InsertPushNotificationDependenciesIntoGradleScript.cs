@@ -13,13 +13,13 @@ namespace Unity.Services.PushNotifications.Editor
 
         const string k_GradleDependencyOpeningTag = "dependencies {";
 
-        //Dependency list is managed from the PushNotificationDependencyHandler class.
-        readonly Dictionary<string, string> k_Dependencies = PushNotificationsDependencyHandler.k_Dependencies;
-
         public void OnPostGenerateGradleAndroidProject(string path)
         {
             //If EDM4U or MDR is installed, let them take over instead.
             if (PushNotificationsDependencyHandler.IsPlayServicesResolverInstalled()) return;
+
+            //Dependency list is managed from the PushNotificationDependencyHandler class.
+            Dictionary<string, string> k_Dependencies = PushNotificationsDependencyHandler.k_Dependencies;
 
             string libraryBuildGradlePath = Path.Combine(path, "build.gradle");
             string buildGradleFileContent = File.ReadAllText(libraryBuildGradlePath);

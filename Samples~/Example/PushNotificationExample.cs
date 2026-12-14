@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Unity.Services.Analytics;
+using Unity.Services.Authentication;
 using Unity.Services.Core;
 using Unity.Services.PushNotifications;
 using UnityEngine;
@@ -10,6 +11,12 @@ public class PushNotificationExample : MonoBehaviour
     async void Start()
     {
         await UnityServices.InitializeAsync();
+
+        // The backend registers the device token against the signed-in player.
+        if (!AuthenticationService.Instance.IsSignedIn)
+        {
+            await AuthenticationService.Instance.SignInAnonymouslyAsync();
+        }
 
         PushNotificationsService.Instance.OnRemoteNotificationReceived += PushNotificationRecieved;
 

@@ -26,5 +26,15 @@ namespace Unity.Services.PushNotifications
                 return internalInstance;
             }
         }
+
+        #if UNITY_EDITOR
+
+        [RuntimeInitializeOnLoadMethod]
+        private static void ResetStaticsOnLoad()
+        {
+            internalInstance = null;
+        }
+
+        #endif
     }
 }

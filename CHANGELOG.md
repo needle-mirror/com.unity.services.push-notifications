@@ -4,6 +4,42 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## [5.0.0] - 2026-12-14
+
+### Added
+- Added Unity services CLI commands for Push Notifications, available when com.unity.pipeline is installed.
+- `OnRemoteNotification` event, which provides the notification `Data` and `WasOpenedByUser`, so you can act on a deep link only when the player opened the notification. The SDK doesn't open the link itself. A notification the player opened before you subscribed is delivered to the first subscriber.
+- `RegisterForPushNotificationsAsync()` now also registers the device for the signed-in player, enabling player notifications and campaigns that don't depend on Unity Analytics. A player must be signed in: a token acquired before sign-in is registered once a player signs in, and the device is registered for each player who signs in on it. No call site changes are needed.
+- `DeregisterDeviceTokenAsync()`, which stops the signed-in player receiving notifications on this device, for example when they log out. Call it before signing the player out. The player stays deregistered, including after signing back in, until `RegisterForPushNotificationsAsync()` is called or the app is relaunched. Other players who sign in on the device are still registered.
+- `HasDeviceToken`, which reports whether a device token is already available, so you can tell whether to prompt for permission.
+- Automatic registration on launch: if `RegisterForPushNotificationsAsync()` succeeded on an earlier run and notification permission is still granted, the device token is retrieved and registered without prompting the player. Nothing is registered on launch until the game has called it once, so push stays opt-in. On Android this requires the Firebase settings to be configured.
+- Automatic deregistration when the player turns notifications off in the device settings. On the next launch the device is deregistered and, when the Analytics package is installed, removed from Analytics-based push campaigns. Granting permission again registers the device again.
+
+### Changed
+- The Analytics package is now optional. When it's installed, push tokens and notification opens are still recorded to Unity Analytics for Analytics-based campaigns.
+- Failing to register the device with the backend is logged as a warning instead of thrown, because the device is still registered with the platform. `RegisterForPushNotificationsAsync()` completes once the platform token is available and doesn't wait for the backend. Calling it again retries.
+- A notification that launched or reopened the app is now delivered to the first `OnRemoteNotificationReceived` subscriber, or when `RegisterForPushNotificationsAsync()` completes, so it isn't lost if it arrives before you subscribe.
+- `OnRemoteNotificationReceived` can be subscribed to until `RegisterForPushNotificationsAsync()` completes successfully, including after the token was retrieved automatically on launch.
+- On iOS, `OnRemoteNotificationReceived` now receives every custom key in the notification payload, matching Android. Values arrive as strings.
+- On iOS, the `aps-environment` entitlement now matches the manual provisioning profile type when manual signing is used, and otherwise is `development` for Development Builds, instead of always `production`.
+- On Android, notifications now use a new default channel with high importance and the default sound, vibration and lights. Upgraded installs keep the previous channel alongside it in the system notification settings.
+- On Android, notifications are now handled when the app isn't running.
+- The minimum `com.unity.services.core` version is now 1.11.0.
+
+### Fixed
+- On iOS, registering for push notifications no longer fails with no device token unless Enable Push Notifications was turned on in the Mobile Notifications settings.
+- On Android, tapping a notification while the app is in the background now reaches `OnRemoteNotificationReceived`.
+- Opening a notification that brought the app back from the background is now recorded to Analytics as an open instead of a receive.
+- On iOS, a notification without an `aps` dictionary no longer throws.
+- A non-numeric `_ddId` in a notification payload no longer stops the notification reaching `OnRemoteNotificationReceived`.
+- On iOS, when permission is granted but no device token is issued, the error reported by APNs is now surfaced instead of a generic failure.
+- On Android, `RegisterForPushNotificationsAsync()` no longer hangs after failing because the Firebase settings are missing.
+- On Android, calling `RegisterForPushNotificationsAsync()` again in the same session no longer fails.
+
+### Removed
+- `com.unity.services.analytics` is no longer a dependency. Add it to your project to keep recording push events to Unity Analytics. The Push Notification Example sample requires it.
+- `IPushNotificationsService.Analytics` and the `IPushNotificationsAnalytics` interface. They have had no effect since 3.0.0; remove any references to them.
+
 ## [4.0.1] - 2024-10-16
 
 ### Changed

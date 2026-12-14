@@ -102,7 +102,7 @@ namespace Unity.Services.PushNotifications.Editor
             }
         }
 
-        static SerializedObject GetSerializedSettings()
+        internal static SerializedObject GetSerializedSettings()
         {
             PushNotificationSettings cfg = AssetDatabase.LoadAssetAtPath<PushNotificationSettings>(PushNotificationSettings.fullAssetPath);
 

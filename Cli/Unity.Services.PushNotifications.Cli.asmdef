@@ -1,0 +1,30 @@
+{
+    "name": "Unity.Services.PushNotifications.Cli",
+    "rootNamespace": "Unity.Services.PushNotifications.Cli",
+    "references": [
+        "Unity.Services.PushNotifications",
+        "Unity.Services.PushNotifications.Editor",
+        "Unity.Services.Core.Editor",
+        "Unity.Pipeline",
+        "Unity.Pipeline.Attributes"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_PIPELINE_AVAILABLE"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.pipeline",
+            "expression": "0.9.0-exp.1",
+            "define": "UNITY_PIPELINE_AVAILABLE"
+        }
+    ],
+    "noEngineReferences": false
+}

@@ -1,8 +1,6 @@
 {
     "name": "Unity.Services.PushNotifications",
     "references": [
-        "Unity.Services.Analytics",
-        "Unity.Services.AnalyticsRuntime",
         "Unity.Services.Core",
         "Unity.Services.Core.Internal",
 	    "Unity.Notifications.iOS",

@@ -1,1 +1,43 @@
-{"name":"com.unity.services.push-notifications","displayName":"Push Notifications","version":"4.0.2","unity":"2021.3","_upm":{"gameService":{"projectDashboardUrl":"https://dashboard.unity3d.com/organizations/{0}/projects/{1}/environments/default/campaigns/push/overview","projectDashboardUrlType":"OrganizationKeyAndProjectGuid","groupId":"player-engagement","configurePath":"Project/Services/Push Notifications"},"supportedPlatforms":["Android","iOS"],"changelog":"### Changed\n- Bug fix associated with the `registerForPushNotificationsAsync` method hanging for Android devices in some cases."},"description":"This package adds support for Push Notifications to your game. It allows sending rich push notifications with images, and provides analytics on the number of received push notifications.","dependencies":{"com.unity.services.analytics":"6.0.1","com.unity.services.core":"1.10.1","com.unity.mobile.notifications":"2.2.0"},"samples":[{"displayName":"Push Notification Example","description":"This basic sample registers for push notifications on each supported platform, and logs when notifications are received.","path":"Samples~/Example"}],"relatedPackages":{"com.unity.services.push-notifications.tests":"4.0.1"},"upmCi":{"footprint":"c37f049cf68483ae743a4782992c45f60c5441d3"},"documentationUrl":"https://docs.unity3d.com/Packages/com.unity.services.push-notifications@4.0/manual/index.html","repository":{"url":"https://github.cds.internal.unity3d.com/unity/operate-services-sdk.git","type":"git","revision":"7d105ba1603a3370df040d31623257840cb44525"}}
+{
+  "name": "com.unity.services.push-notifications",
+  "displayName": "Push Notifications",
+  "version": "5.0.0",
+  "unity": "2021.3",
+  "_upm": {
+    "gameService": {
+      "projectDashboardUrl": "https://dashboard.unity3d.com/organizations/{0}/projects/{1}/environments/default/campaigns/push/overview",
+      "projectDashboardUrlType": "OrganizationKeyAndProjectGuid",
+      "groupId": "player-engagement",
+      "configurePath": "Project/Services/Push Notifications"
+    },
+    "supportedPlatforms": [
+      "Android",
+      "iOS"
+    ],
+    "changelog": "### Added\n- Added Unity services CLI commands for Push Notifications, available when com.unity.pipeline is installed.\n- `OnRemoteNotification` event, which provides the notification `Data` and `WasOpenedByUser`, so you can act on a deep link only when the player opened the notification. The SDK doesn't open the link itself. A notification the player opened before you subscribed is delivered to the first subscriber.\n- `RegisterForPushNotificationsAsync()` now also registers the device for the signed-in player, enabling player notifications and campaigns that don't depend on Unity Analytics. A player must be signed in: a token acquired before sign-in is registered once a player signs in, and the device is registered for each player who signs in on it. No call site changes are needed.\n- `DeregisterDeviceTokenAsync()`, which stops the signed-in player receiving notifications on this device, for example when they log out. Call it before signing the player out. The player stays deregistered, including after signing back in, until `RegisterForPushNotificationsAsync()` is called or the app is relaunched. Other players who sign in on the device are still registered.\n- `HasDeviceToken`, which reports whether a device token is already available, so you can tell whether to prompt for permission.\n- Automatic registration on launch: if `RegisterForPushNotificationsAsync()` succeeded on an earlier run and notification permission is still granted, the device token is retrieved and registered without prompting the player. Nothing is registered on launch until the game has called it once, so push stays opt-in. On Android this requires the Firebase settings to be configured.\n- Automatic deregistration when the player turns notifications off in the device settings. On the next launch the device is deregistered and, when the Analytics package is installed, removed from Analytics-based push campaigns. Granting permission again registers the device again.\n\n### Changed\n- The Analytics package is now optional. When it's installed, push tokens and notification opens are still recorded to Unity Analytics for Analytics-based campaigns.\n- Failing to register the device with the backend is logged as a warning instead of thrown, because the device is still registered with the platform. `RegisterForPushNotificationsAsync()` completes once the platform token is available and doesn't wait for the backend. Calling it again retries.\n- A notification that launched or reopened the app is now delivered to the first `OnRemoteNotificationReceived` subscriber, or when `RegisterForPushNotificationsAsync()` completes, so it isn't lost if it arrives before you subscribe.\n- `OnRemoteNotificationReceived` can be subscribed to until `RegisterForPushNotificationsAsync()` completes successfully, including after the token was retrieved automatically on launch.\n- On iOS, `OnRemoteNotificationReceived` now receives every custom key in the notification payload, matching Android. Values arrive as strings.\n- On iOS, the `aps-environment` entitlement now matches the manual provisioning profile type when manual signing is used, and otherwise is `development` for Development Builds, instead of always `production`.\n- On Android, notifications now use a new default channel with high importance and the default sound, vibration and lights. Upgraded installs keep the previous channel alongside it in the system notification settings.\n- On Android, notifications are now handled when the app isn't running.\n- The minimum `com.unity.services.core` version is now 1.11.0.\n\n### Fixed\n- On iOS, registering for push notifications no longer fails with no device token unless Enable Push Notifications was turned on in the Mobile Notifications settings.\n- On Android, tapping a notification while the app is in the background now reaches `OnRemoteNotificationReceived`.\n- Opening a notification that brought the app back from the background is now recorded to Analytics as an open instead of a receive.\n- On iOS, a notification without an `aps` dictionary no longer throws.\n- A non-numeric `_ddId` in a n"
+  },
+  "description": "This package adds support for Push Notifications to your game. It allows sending rich push notifications with images, and provides analytics on the number of received push notifications if analytics is enabled.",
+  "dependencies": {
+    "com.unity.services.core": "1.11.0",
+    "com.unity.mobile.notifications": "2.2.0"
+  },
+  "samples": [
+    {
+      "displayName": "Push Notification Example",
+      "description": "This basic sample registers for push notifications on each supported platform, and logs when notifications are received. Requires the Authentication package (com.unity.services.authentication) to sign in, and the Analytics package (com.unity.services.analytics) to be installed.",
+      "path": "Samples~/Example"
+    }
+  ],
+  "relatedPackages": {
+    "com.unity.services.push-notifications.tests": "5.0.0"
+  },
+  "upmCi": {
+    "footprint": "8e940ca90fbf426fcbb7c51f5554f18ac4c4155a"
+  },
+  "documentationUrl": "https://docs.unity3d.com/Packages/com.unity.services.push-notifications@5.0/manual/index.html",
+  "repository": {
+    "url": "https://github.cds.internal.unity3d.com/unity/operate-services-sdk.git",
+    "type": "git",
+    "revision": "d88285d9c3df6861a1342b237e6908b947b2d3e0"
+  }
+}

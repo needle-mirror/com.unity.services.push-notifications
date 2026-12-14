@@ -20,6 +20,11 @@ namespace Unity.Services.PushNotifications
         AndroidJavaObject s_CurrentContext;
         AndroidJavaObject s_PushNotificationManager;
 
+        public DeviceRegistration DescribeRegistration()
+        {
+            return new DeviceRegistration(PushNotificationsApiClient.k_PlatformAndroid);
+        }
+
         public AndroidPushNotifications(ICoroutineRunner container)
             : base("com.unity.services.pushnotifications.android.UnityPushNotificationsCallback")
         {
@@ -39,7 +44,18 @@ namespace Unity.Services.PushNotifications
 
         public void OnApplicationPause(bool isPaused)
         {
-            // Android has no pause/unpause actions.
+            if (isPaused)
+            {
+                return;
+            }
+
+            // A tap while the app is in the background resumes the activity with the notification as its new
+            // intent, so it is read on resume the same way a cold-start tap is read at launch.
+            Dictionary<string, object> notificationData = CheckForAppLaunchByNotification();
+            if (notificationData != null)
+            {
+                m_PushNotificationsHandler.RemoteNotificationReceived(notificationData, true);
+            }
         }
 
         /// <summary>
@@ -54,15 +70,15 @@ namespace Unity.Services.PushNotifications
             {
                 return s_RegisterTcSource.Task;
             }
-            s_RegisterTcSource = new TaskCompletionSource<string>();
 
-            if (String.IsNullOrEmpty(settings.firebaseWebApiKey) ||
-                String.IsNullOrEmpty(settings.firebaseAppID) ||
-                String.IsNullOrEmpty(settings.firebaseProjectNumber) ||
-                String.IsNullOrEmpty(settings.firebaseProjectID))
+            // Checked before the TaskCompletionSource exists: one left behind by this throw would never complete,
+            // and every later call would return it.
+            if (!HasFirebaseSettings(settings))
             {
                 throw new Exception("UGS Push Notifications is missing Android settings - make sure these are set in the editor Project Settings");
             }
+
+            s_RegisterTcSource = new TaskCompletionSource<string>();
 
             m_Container.StartCoroutine(
                 RequestAuthorization(
@@ -154,7 +170,7 @@ namespace Unity.Services.PushNotifications
         // See: UnityPushNotificationsCallback.java
         void OnTokenReceived(string token)
         {
-            s_RegisterTcSource.TrySetResult(token);
+            s_RegisterTcSource?.TrySetResult(token);
             s_RegisterTcSource = null;
         }
 
@@ -163,7 +179,11 @@ namespace Unity.Services.PushNotifications
         void OnRemoteNotificationReceived(string notificationDataAsJson)
         {
             Dictionary<string, object> notificationData = ParseNotification(notificationDataAsJson);
-            m_PushNotificationsHandler.RemoteNotificationReceived(notificationData);
+
+            // Not an open: the plugin raises this for a message delivered to a running app. A tap
+            // arrives as the activity's notificationData intent extra instead, which
+            // CheckForAppLaunchByNotification reads and reports as an open in its own right.
+            m_PushNotificationsHandler.RemoteNotificationReceived(notificationData, false);
         }
 
         Dictionary<string, object> ParseNotification(string notificationData)
@@ -178,6 +198,32 @@ namespace Unity.Services.PushNotifications
             }
 
             return null;
+        }
+
+        public bool IsNotificationPermissionGranted()
+        {
+            return AndroidNotificationCenter.UserPermissionToPost == PermissionStatus.Allowed;
+        }
+
+        public Task<string> TryGetTokenIfAuthorizedAsync(PushNotificationSettings settings)
+        {
+            // Missing settings are only an error once the caller registers explicitly.
+            if (!IsNotificationPermissionGranted() || !HasFirebaseSettings(settings))
+            {
+                return Task.FromResult<string>(null);
+            }
+
+            // Permission is already granted, so the PermissionRequest inside resolves without a prompt.
+            return RegisterForPushNotifications(settings);
+        }
+
+        static bool HasFirebaseSettings(PushNotificationSettings settings)
+        {
+            return settings != null &&
+                !String.IsNullOrEmpty(settings.firebaseWebApiKey) &&
+                !String.IsNullOrEmpty(settings.firebaseAppID) &&
+                !String.IsNullOrEmpty(settings.firebaseProjectNumber) &&
+                !String.IsNullOrEmpty(settings.firebaseProjectID);
         }
     }
 }
